@@ -1,0 +1,21 @@
+# Site da Serventia Registral - Camaragibe
+
+Endereço: https://www.registralcamaragibe.com.br
+
+## Como publicar um aviso ou mudar os dias sem atendimento
+
+1. Abra o arquivo [avisos-e-feriados.txt](avisos-e-feriados.txt).
+2. Clique no lápis, no alto à direita ("Edit this file").
+3. Mude o texto. As instruções estão no próprio arquivo.
+4. Clique em "Commit changes" e confirme. O site muda em alguns minutos.
+
+## Como desfazer uma mudança
+
+No arquivo, clique em "History" para ver todas as versões anteriores.
+
+## Onde fica cada coisa
+
+- `index.html`: textos e páginas do site
+- `docs`: requerimentos, modelos em Word e relatórios de transparência
+- `img`: imagens
+- `CNAME`: endereço do site (não alterar)
