@@ -20,4 +20,5 @@ No arquivo, clique em "History" para ver todas as versões anteriores.
 - `docs`: requerimentos, modelos em Word e relatórios de transparência
 - `img`: imagens
 - `CNAME`: endereço do site (não alterar)
+- `google5bf03d69700cfbb4.html`: comprova ao Google que o site é da Serventia (não apagar)
 - `servicos`: uma página para cada serviço, para o Google. São geradas por `gerar-paginas.js` a partir do `index.html`; não editar à mão. Depois de mudar um serviço, rodar `node gerar-paginas.js`
