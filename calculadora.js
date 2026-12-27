@@ -15,6 +15,11 @@ E:[351.02,367.92,384.85,401.82,418.76,435.63,452.69,469.56,486.54,503.48,520.4,5
 F:[283.18,300.15,317.08,334.0,351.02,367.92,384.85,401.82,418.76,435.63,452.69,469.56,486.54,503.48,520.4,537.31,554.3,571.26,588.18,630.56,715.26,800.01,884.69,969.42,1054.21,1138.86,1223.63,1308.37,1393.01,1477.77,1562.47,1647.24,1731.93,1816.7,1901.42,1986.09,2070.79,2155.55,2240.28,2324.94,2409.7,2494.5,2579.15,2663.87,2748.58,2833.27,2918.05,3002.76,3087.47,3172.2,3256.87,3341.62,3426.43,3511.09,3595.82,3680.54,3765.24,3849.98,3934.67,4019.43,4104.15,4188.86,4273.58,4358.29,4442.96,4527.78,4612.47,4697.16,4781.93,4866.66,4951.32,5036.07,5120.77,5205.48,5290.28,5374.99,5459.65,5544.38,5629.15,5713.87,5798.56,5883.31,5968.04,6052.74,6137.44,6222.18,6306.89,6391.58,6476.28,6561.03,6645.78,6730.52,6815.21,6899.9,6984.68,7069.31,7154.1,7238.89,7323.54,7395.61],
 f:{pag:[51.27,26.59],min:150.3,res:100.78,av:150.3,not:199.65,econ:249.3,max:7425.55}}};
 
+/* Hipóteses fora do ar até o Oficial confirmar a regra. Para religar uma delas, trocar 1 por 0.
+   cumula: promessa registrada junto com outra redução. usucapiao: usucapião e adjudicação compulsória em cartório.
+   cohab: companhia de habitação popular. fgts: imóvel novo financiado com FGTS. */
+const PEND={cumula:1,usucapiao:1,cohab:1,fgts:1};
+
 /* ---------- contas ---------- */
 const r2=x=>Math.round((x+1e-7)*100)/100;
 const fxE=(T,b)=>b<=5e3?T.sv:b>278e3?T.emax:T.E[LE.findIndex(l=>b<=l)];
@@ -197,6 +202,7 @@ const inicial=id=>{const v={};S[id].campos.forEach(c=>{v[c.k]=c.ini!==undefined?
 if(typeof module!=='undefined'){module.exports={TAB,LE,LF,S,BEN,calcula,inicial};return}
 
 /* ---------- tela ---------- */
+if(PEND.usucapiao)delete S.usucapiao;
 const $=i=>document.getElementById(i),cx=$('calc');if(!cx)return;
 const fmt=n=>'R$\u00a0'+n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const ler=s=>{const n=parseFloat(String(s).replace(/[^\d,]/g,'').replace(',','.'));return isFinite(n)?Math.min(n,1e10):0};
@@ -211,13 +217,16 @@ const cheia=()=>S[id].campos.every(c=>!(c.k==='valor'&&(!c.se||c.se(v))&&!(v.val
 const pinta=()=>{
   $('cg').innerHTML=gs.map((g,i)=>`<button type="button" data-g="${i}" aria-pressed="${i===grupo}">${g}</button>`).join('');
   $('cs').innerHTML=Object.keys(S).filter(k=>emG(S[k],grupo)).map(k=>`<button type="button" data-s="${k}"><i class="ic" style="--i:var(--i-${S[k].i})"></i><span><b>${S[k].t}</b><small>${S[k].s}</small></span></button>`).join('')};
-const opc=c=>typeof c.o==='function'?c.o(v):c.o;
+const opc=c=>(typeof c.o==='function'?c.o(v):c.o).filter(o=>c.k!=='ben'||!PEND[o[0]]);
+const ZAP='<a href="https://wa.me/5581983618740" target="_blank" rel="noopener">Solicite o cálculo pelo WhatsApp</a>';
+const fora=c=>c.k!=='ben'?'':(c.o(v).map(o=>o[0]).filter(b=>PEND[b]).map(b=>({cohab:'companhia de habitação popular',fgts:'imóvel financiado com recursos do FGTS, fora do Minha Casa, Minha Vida'}[b])).join(' ou '));
+const trava=()=>PEND.cumula&&v.prom&&v.ben&&v.ben!=='nenhum';
 const campo=c=>{
   if(c.se&&!c.se(v))return'';const a=c.a?`<small id="ca-${c.k}">${c.a}</small>`:'',by=c.a?` aria-describedby="ca-${c.k}"`:'';
   if(c.c==='rs'){const max=c.de?100:1000;return`<div class="cp"><label for="c-${c.k}">${c.t}</label>${a}<div class="rs"><span aria-hidden="true">R$</span><input id="c-${c.k}" data-k="${c.k}" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${v[c.k]?v[c.k].toLocaleString('pt-BR',{minimumFractionDigits:v[c.k]%1?2:0,maximumFractionDigits:2}):''}"${by}></div>${c.reg||c.de?`<input type="range" min="0" max="${max}" data-r="${c.k}" aria-label="${c.t}: arraste para mudar" value="${pos(c)}"><p class="dica" data-d="${c.k}"></p>`:''}</div>`}
   if(c.c==='n')return`<div class="cp num"><div><label for="c-${c.k}">${c.t}</label>${a}</div><div class="st"><button type="button" data-m="${c.k}" aria-label="Diminuir: ${c.t}">−</button><input id="c-${c.k}" data-k="${c.k}" inputmode="numeric" autocomplete="off" value="${v[c.k]}"${by}><button type="button" data-p="${c.k}" aria-label="Aumentar: ${c.t}">+</button></div></div>`;
   if(c.c==='sn')return`<label class="cp sn"><input type="checkbox" data-k="${c.k}"${v[c.k]?' checked':''}><span><b>${c.t}</b>${c.a?`<small>${c.a}</small>`:''}</span></label>`;
-  const m=c.c==='varios';return`<fieldset class="cp"><legend>${c.t}</legend>${a}<div class="ops">${opc(c).map(o=>`<label><input type="${m?'checkbox':'radio'}" name="c-${c.k}" data-k="${c.k}" value="${esc(o[0])}"${(m?v[c.k].includes(o[0]):v[c.k]===o[0])?' checked':''}><span>${o[1]}${o[2]?`<small>${o[2]}</small>`:''}</span></label>`).join('')}</div>${c.k==='ben'&&BEN[v.ben]?.n?`<p class="exp"><b>${BEN[v.ben].t}.</b> ${BEN[v.ben].n} Base: ${BEN[v.ben].lei}.</p>`:''}</fieldset>`};
+  const m=c.c==='varios';return`<fieldset class="cp"><legend>${c.t}</legend>${a}<div class="ops">${opc(c).map(o=>`<label><input type="${m?'checkbox':'radio'}" name="c-${c.k}" data-k="${c.k}" value="${esc(o[0])}"${(m?v[c.k].includes(o[0]):v[c.k]===o[0])?' checked':''}><span>${o[1]}${o[2]?`<small>${o[2]}</small>`:''}</span></label>`).join('')}</div>${c.k==='ben'&&BEN[v.ben]?.n?`<p class="exp"><b>${BEN[v.ben].t}.</b> ${BEN[v.ben].n} Base: ${BEN[v.ben].lei}.</p>`:''}${fora(c)?`<p class="dica" style="padding-top:12px">É caso de ${fora(c)}? O valor pode ser diferente do que aparece aqui. ${ZAP}.</p>`:''}</fieldset>`};
 /* régua do valor: anda mais devagar nos valores menores */
 const TOPO=c=>c.max||1e6,pos=c=>c.de?(v[c.de]?Math.round(v[c.k]/v[c.de]*100):0):Math.round(1000*Math.sqrt(Math.min(1,(v[c.k]||0)/TOPO(c))));
 const form=()=>{
@@ -232,7 +241,8 @@ const conta=(t)=>{const el=$('ctot');cancelAnimationFrame(anim);const de=mostrad
   const p=n=>{const k=dur?Math.min(1,(n-t0)/dur):1,x=de+(t-de)*(1-Math.pow(1-k,3));mostrado=k<1?x:t;el.textContent=fmt(mostrado);$('cpt').textContent=fmt(t);if(k<1)anim=requestAnimationFrame(p)};p(t0+(dur?1:0))};
 const chaveF=a=>{if(a.base===undefined||a.base<=0)return'';const F=/“F”/.test(a.lei),L=F?LF:LE,min=F?1e3:5e3,topo=L[L.length-1];if(a.base<=min)return`Faixa: até ${fmt(min)}`;if(a.base>topo)return`Faixa máxima: acima de ${fmt(topo)}. Daqui em diante, só a TSNR aumenta`;const i=L.findIndex(l=>a.base<=l);return`Faixa: de ${fmt((i?L[i-1]:min)+.01)} a ${fmt(L[i])}`};
 const recibo=()=>{
-  dicas();const s=S[id],ok=cheia(),R=$('crc');
+  dicas();const s=S[id],tr=trava(),ok=cheia()&&!tr,R=$('crc');
+  $('cvaz').innerHTML=tr?`<h3>Solicite o cálculo à Serventia</h3><p>A promessa registrada e outra redução no mesmo registro precisam de conferência antes do cálculo. ${ZAP}.</p>`:'<h3>O seu total aparece aqui</h3><p>Informe o valor ao lado, digitando ou arrastando a régua.</p>';
   $('cpilha').hidden=false;
   if(!ok){ult=null;$('cvaz').hidden=false;R.hidden=true;$('ccmp').hidden=true;$('cpill').hidden=true;mostrado=0;return}
   const c=calcula(id,v,ano),tot=grat?0:c.total,eco=grat?c.total:r2(c.cheio-c.total);ult={id,t:s.t,ano,tot,c,grat};
@@ -244,7 +254,7 @@ const recibo=()=>{
   $('cpars').hidden=!!grat;
   $('cato').innerHTML=c.atos.map(a=>`<li><div><b>${a.q>1?a.q+' × ':''}${a.n}</b><b>${fmt(grat?0:a.total)}</b></div>${a.dl&&!grat?`<span class="sl2">${a.dl}: menos ${fmt(r2(a.cheio-a.total))}</span>`:''}<small>${[chaveF(a),'Base: '+a.lei+(a.dlei&&!grat?'; '+a.dlei:'')].filter(Boolean).join('. ')}.</small></li>`).join('');
   const N=(s.notas?s.notas(v):[]).filter(Boolean);$('cnot').innerHTML=N.map(n=>`<li>${n}</li>`).join('');$('cnot').hidden=!N.length;
-  const K=$('ccmp');K.hidden=!(s.compara&&!grat);if(!K.hidden){
+  const K=$('ccmp');K.hidden=!(s.compara&&!grat&&!(PEND.cumula&&v.prom));if(!K.hidden){
     const o=opc(s.campos.find(x=>x.k==='ben')),L=o.map(b=>[b[0],b[1],calcula(id,{...v,ben:b[0],area:v.area||'60'},ano).total]),m=Math.max(...L.map(x=>x[2]));
     K.hidden=L.length<2;$('ccl').innerHTML=L.map(x=>`<button type="button" data-b="${x[0]}" aria-pressed="${x[0]===v.ben}"><span>${x[0]==='nenhum'?'Sem redução':x[1]}</span><i><em style="width:${(x[2]/m*100).toFixed(1)}%"></em></i><b>${fmt(x[2])}</b></button>`).join('')}
 };
