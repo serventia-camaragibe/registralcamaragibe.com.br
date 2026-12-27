@@ -205,7 +205,8 @@ if(typeof module!=='undefined'){module.exports={TAB,LE,LF,S,BEN,calcula,inicial}
 if(PEND.usucapiao)delete S.usucapiao;
 const $=i=>document.getElementById(i),cx=$('calc');if(!cx)return;
 const fmt=n=>'R$\u00a0'+n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-const ler=s=>{const n=parseFloat(String(s).replace(/[^\d,]/g,'').replace(',','.'));return isFinite(n)?Math.min(n,1e10):0};
+/* aceita 250000, 250.000,00, 250000.50 (ponto decimal de alguns teclados), "300 mil" e "1,5 milhão" */
+const ler=s=>{s=String(s).toLowerCase().trim();const x=/\d\s*mi(lh|\b)/.test(s)?1e6:/\d\s*mil\b/.test(s)?1e3:1;let d=s.replace(/[^\d,.]/g,'');d=/^\d+\.\d{1,2}$/.test(d)?d:d.replace(/\./g,'').replace(',','.');const n=parseFloat(d)*x;return isFinite(n)?Math.min(Math.round(n*100)/100,1e10):0};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hoje=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Recife'}).format(new Date()),anos=Object.keys(TAB).map(Number),atualA=+hoje.slice(0,4);
 let ano=anos.includes(atualA)?atualA:Math.max(...anos.filter(a=>a<=atualA)),grupo=0,id='',v={},grat='',lista=[],mostrado=0,anim,ult=null;
@@ -264,13 +265,15 @@ const escolhe=(k,foco)=>{id=k;v=inicial(k);if(v.area!==undefined)v.area='60';gra
   if(foco){$('cnome').focus({preventScroll:true});$('ctrab').scrollIntoView({block:'start'})}};
 const volta=()=>{$('cesc').hidden=false;$('ctrab').hidden=true;$('cpill').hidden=true;id=''};
 const anosB=()=>{const L=anos.filter(a=>a>=atualA);$('can').hidden=L.length<2;$('can').querySelector('div').innerHTML=L.map(a=>`<button type="button" data-a="${a}" aria-pressed="${a===ano}">${a===atualA?`Vou pagar em ${a}`:`A partir de 1º/01/${a}`}</button>`).join('')};
+/* a lista mais a simulação que está na tela, se ainda não foi somada */
+const todas=()=>ult&&!lista.includes(ult)?[...lista,ult]:lista;
 const texto=()=>{const L=['*Simulação de emolumentos*','Serventia Registral - Camaragibe',''];
   const um=x=>{L.push(`*${x.t}* (tabela de ${x.ano})`);x.c.atos.forEach(a=>L.push(`- ${a.q>1?a.q+' × ':''}${a.n}: ${fmt(x.grat?0:a.total)}`));if(x.grat)L.push('Ato gratuito: '+GRAT[x.grat][0]);L.push(`Total: ${fmt(x.tot)}`,'')};
-  const T=lista.length?lista:[ult];T.forEach(um);if(T.length>1)L.push(`*Total da lista: ${fmt(r2(T.reduce((s,x)=>s+x.tot,0)))}*`,'');
+  const T=todas();T.forEach(um);if(T.length>1)L.push(`*Total das simulações: ${fmt(r2(T.reduce((s,x)=>s+x.tot,0)))}*`,'');
   L.push('Valores estimados. O valor devido é o que consta da guia emitida pela Serventia.','https://www.registralcamaragibe.com.br/#calculadora');return L.join('\n').replace(/\u00a0/g,' ')};
 const imprime=()=>{let d=$('fcalc');if(!d){d=document.createElement('div');d.id='fcalc';document.body.append(d)}
-  const T=lista.length?lista:[ult];d.innerHTML=`<h1>Simulação de emolumentos</h1><p>Serventia Registral - Camaragibe. Registro de Imóveis, Títulos e Documentos e Pessoas Jurídicas<br>Rua das Margaridas, 61, Novo do Carmelo. (81) 3458-7039. www.registralcamaragibe.com.br</p>`+T.map(x=>`<h2>${x.t}</h2><table><thead><tr><th>Ato</th><th>Valor</th></tr></thead><tbody>${x.c.atos.map(a=>`<tr><td>${a.q>1?a.q+' × ':''}${a.n}<small>${a.lei}${a.dlei?'; '+a.dlei:''}</small></td><td>${fmt(x.grat?0:a.total)}</td></tr>`).join('')}<tr class="t"><td>Total, tabela de ${x.ano}${x.grat?'. Ato gratuito: '+GRAT[x.grat][0]:''}</td><td>${fmt(x.tot)}</td></tr></tbody></table>${x.grat?'':`<p class="pp">${PARC.map(p=>`${p[1].split(',')[0]}: ${fmt(x.c.p[p[0]])}`).join(' · ')}</p>`}`).join('')+(T.length>1?`<p class="tg">Total da lista: ${fmt(r2(T.reduce((s,x)=>s+x.tot,0)))}</p>`:'')+`<p>Simulação feita em ${new Date().toLocaleDateString('pt-BR')}. Os valores são estimados. O valor devido é o que consta da guia emitida pela Serventia. Não inclui ITBI, ICD, escritura, correio, diligência nem edital.</p>`;
-  document.body.classList.add('pcal');const fim=()=>{document.body.classList.remove('pcal');removeEventListener('afterprint',fim)};addEventListener('afterprint',fim);print()};
+  const T=todas();d.innerHTML=`<h1>Simulação de emolumentos</h1><p>Serventia Registral - Camaragibe. Registro de Imóveis, Títulos e Documentos e Pessoas Jurídicas<br>Rua das Margaridas, 61, Novo do Carmelo. (81) 3458-7039. www.registralcamaragibe.com.br</p>`+T.map(x=>`<h2>${x.t}</h2><table><thead><tr><th>Ato</th><th>Valor</th></tr></thead><tbody>${x.c.atos.map(a=>`<tr><td>${a.q>1?a.q+' × ':''}${a.n}<small>${a.lei}${a.dlei?'; '+a.dlei:''}</small></td><td>${fmt(x.grat?0:a.total)}</td></tr>`).join('')}<tr class="t"><td>Total, tabela de ${x.ano}${x.grat?'. Ato gratuito: '+GRAT[x.grat][0]:''}</td><td>${fmt(x.tot)}</td></tr></tbody></table>${x.grat?'':`<p class="pp">${PARC.map(p=>`${p[1].split(',')[0]}: ${fmt(x.c.p[p[0]])}`).join(' · ')}</p>`}`).join('')+(T.length>1?`<p class="tg">Total das simulações: ${fmt(r2(T.reduce((s,x)=>s+x.tot,0)))}</p>`:'')+`<p>Simulação feita em ${new Date().toLocaleDateString('pt-BR')}. Os valores são estimados. O valor devido é o que consta da guia emitida pela Serventia. Não inclui ITBI, ICD, escritura, correio, diligência nem edital.</p>`;
+  document.body.classList.remove('preq');document.body.classList.add('pcal');const fim=()=>{document.body.classList.remove('pcal');removeEventListener('afterprint',fim)};addEventListener('afterprint',fim);print()};
 
 const muda=(k,val)=>{const a=v[k];v[k]=val;if(k==='valor'&&'fin'in v&&!v._f&&a>0&&v.fin)v.fin=Math.round(v.fin/a*val)};
 cx.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -293,7 +296,7 @@ $('cf').addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else v[d.k]=Math.max(c.min,Math.min(5000,parseInt(t.value.replace(/\D/g,''),10)||c.min));
   recibo()});
 $('cf').addEventListener('change',e=>{const t=e.target,k=t.dataset.k;if(!k)return;
-  if(t.type==='text'){const c=S[id].campos.find(x=>x.k===k);t.value=c.c==='rs'?(v[k]?v[k].toLocaleString('pt-BR',{minimumFractionDigits:v[k]%1?2:0,maximumFractionDigits:2}):''):v[k];return}
+  if(t.type==='text'){const c=S[id].campos.find(x=>x.k===k);if(c.de&&v[k]>v[c.de]&&v[c.de]>0){v[k]=v[c.de];recibo()}t.value=c.c==='rs'?(v[k]?v[k].toLocaleString('pt-BR',{minimumFractionDigits:v[k]%1?2:0,maximumFractionDigits:2}):''):v[k];return}
   if(k==='grat')grat=t.value;else if(t.type==='radio'){v[k]=t.value;if(k==='pag'&&t.value!=='avista'&&!v.fin&&v.valor)v.fin=Math.round(v.valor*.8)}
   else if(t.value==='on')v[k]=t.checked;else v[k]=t.checked?[...v[k],t.value]:v[k].filter(x=>x!==t.value);
   form();recibo()});
