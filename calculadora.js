@@ -15,10 +15,11 @@ E:[351.02,367.92,384.85,401.82,418.76,435.63,452.69,469.56,486.54,503.48,520.4,5
 F:[283.18,300.15,317.08,334.0,351.02,367.92,384.85,401.82,418.76,435.63,452.69,469.56,486.54,503.48,520.4,537.31,554.3,571.26,588.18,630.56,715.26,800.01,884.69,969.42,1054.21,1138.86,1223.63,1308.37,1393.01,1477.77,1562.47,1647.24,1731.93,1816.7,1901.42,1986.09,2070.79,2155.55,2240.28,2324.94,2409.7,2494.5,2579.15,2663.87,2748.58,2833.27,2918.05,3002.76,3087.47,3172.2,3256.87,3341.62,3426.43,3511.09,3595.82,3680.54,3765.24,3849.98,3934.67,4019.43,4104.15,4188.86,4273.58,4358.29,4442.96,4527.78,4612.47,4697.16,4781.93,4866.66,4951.32,5036.07,5120.77,5205.48,5290.28,5374.99,5459.65,5544.38,5629.15,5713.87,5798.56,5883.31,5968.04,6052.74,6137.44,6222.18,6306.89,6391.58,6476.28,6561.03,6645.78,6730.52,6815.21,6899.9,6984.68,7069.31,7154.1,7238.89,7323.54,7395.61],
 f:{pag:[51.27,26.59],min:150.3,res:100.78,av:150.3,not:199.65,econ:249.3,max:7425.55}}};
 
-/* Hipóteses fora do ar até o Oficial confirmar a regra. Para religar uma delas, trocar 1 por 0.
+/* Hipóteses que a calculadora não mostra (1) ou mostra (0). Decisão do Oficial em 28/12/2026: só a companhia de
+   habitação fica fora, em definitivo, com orientação para procurar o atendimento.
    cumula: promessa registrada junto com outra redução. usucapiao: usucapião e adjudicação compulsória em cartório.
    cohab: companhia de habitação popular. fgts: imóvel novo financiado com FGTS. */
-const PEND={cumula:0,usucapiao:1,cohab:1,fgts:0};
+const PEND={cumula:0,usucapiao:0,cohab:1,fgts:0};
 
 /* ---------- contas ---------- */
 const r2=x=>Math.round((x+1e-7)*100)/100;
@@ -227,7 +228,7 @@ const campo=c=>{
   if(c.c==='rs'){const max=c.de?100:1000;return`<div class="cp"><label for="c-${c.k}">${c.t}</label>${a}<div class="rs"><span aria-hidden="true">R$</span><input id="c-${c.k}" data-k="${c.k}" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${v[c.k]?v[c.k].toLocaleString('pt-BR',{minimumFractionDigits:v[c.k]%1?2:0,maximumFractionDigits:2}):''}"${by}></div>${c.reg||c.de?`<input type="range" min="0" max="${max}" data-r="${c.k}" aria-label="${c.t}: arraste para mudar" value="${pos(c)}"><p class="dica" data-d="${c.k}"></p>`:''}</div>`}
   if(c.c==='n')return`<div class="cp num"><div><label for="c-${c.k}">${c.t}</label>${a}</div><div class="st"><button type="button" data-m="${c.k}" aria-label="Diminuir: ${c.t}">−</button><input id="c-${c.k}" data-k="${c.k}" inputmode="numeric" autocomplete="off" value="${v[c.k]}"${by}><button type="button" data-p="${c.k}" aria-label="Aumentar: ${c.t}">+</button></div></div>`;
   if(c.c==='sn')return`<label class="cp sn"><input type="checkbox" data-k="${c.k}"${v[c.k]?' checked':''}><span><b>${c.t}</b>${c.a?`<small>${c.a}</small>`:''}</span></label>`;
-  const m=c.c==='varios';return`<fieldset class="cp"><legend>${c.t}</legend>${a}<div class="ops">${opc(c).map(o=>`<label><input type="${m?'checkbox':'radio'}" name="c-${c.k}" data-k="${c.k}" value="${esc(o[0])}"${(m?v[c.k].includes(o[0]):v[c.k]===o[0])?' checked':''}><span>${o[1]}${o[2]?`<small>${o[2]}</small>`:''}</span></label>`).join('')}</div>${c.k==='ben'&&BEN[v.ben]?.n?`<p class="exp"><b>${BEN[v.ben].t}.</b> ${BEN[v.ben].n} Base: ${BEN[v.ben].lei}.</p>`:''}${fora(c)?`<p class="dica" style="padding-top:12px">É caso de ${fora(c)}? O valor pode ser diferente do que aparece aqui. ${ZAP}.</p>`:''}</fieldset>`};
+  const m=c.c==='varios';return`<fieldset class="cp"><legend>${c.t}</legend>${a}<div class="ops">${opc(c).map(o=>`<label><input type="${m?'checkbox':'radio'}" name="c-${c.k}" data-k="${c.k}" value="${esc(o[0])}"${(m?v[c.k].includes(o[0]):v[c.k]===o[0])?' checked':''}><span>${o[1]}${o[2]?`<small>${o[2]}</small>`:''}</span></label>`).join('')}</div>${c.k==='ben'&&BEN[v.ben]?.n?`<p class="exp"><b>${BEN[v.ben].t}.</b> ${BEN[v.ben].n} Base: ${BEN[v.ben].lei}.</p>`:''}${fora(c)?`<p class="dica" style="padding-top:12px">É caso de ${fora(c)}? O valor pode ser diferente do que aparece aqui. <a href="https://wa.me/5581983618740" target="_blank" rel="noopener">Solicite ajuda ao atendimento da Serventia</a>.</p>`:''}</fieldset>`};
 /* régua do valor: anda mais devagar nos valores menores */
 const TOPO=c=>c.max||1e6,pos=c=>c.de?(v[c.de]?Math.round(v[c.k]/v[c.de]*100):0):Math.round(1000*Math.sqrt(Math.min(1,(v[c.k]||0)/TOPO(c))));
 const form=()=>{
@@ -303,7 +304,7 @@ $('cf').addEventListener('change',e=>{const t=e.target,k=t.dataset.k;if(!k)retur
 $('cf').onsubmit=e=>e.preventDefault();
 /* total sempre à vista no celular */
 if('IntersectionObserver'in window)new IntersectionObserver(x=>$('cpill').classList.toggle('fora',x[0].isIntersecting)).observe($('ctot'));
-const rota=()=>{const[a,b]=location.hash.slice(1).split('/');if(a!=='calculadora')return;if(b&&S[b]){if(b!==id)escolhe(b);setTimeout(()=>$('ctrab').scrollIntoView(),80)}else if(b){const k=Object.keys(S).find(x=>S[x].doc.includes(b));if(!k){volta();return}escolhe(k);setTimeout(()=>$('ctrab').scrollIntoView(),80);if(k==='compra'&&b==='financiamento'){v.pag='fin';form();recibo()}}else volta()};
+const rota=()=>{const[a,b]=location.hash.slice(1).split('/');if(a!=='calculadora')return;if(b&&S[b]){if(b!==id)escolhe(b);setTimeout(()=>$('ctrab').scrollIntoView(),80)}else if(b){const k=Object.keys(S).find(x=>S[x].doc.includes(b));if(!k){volta();return}escolhe(k);setTimeout(()=>$('ctrab').scrollIntoView(),80);if(k==='usucapiao'&&b==='adjudicacao'){v.tipo='a';form();recibo()}if(k==='compra'&&b==='financiamento'){v.pag='fin';form();recibo()}}else volta()};
 window.temCalc=i=>Object.values(S).some(s=>s.doc.includes(i));
 addEventListener('hashchange',rota);anosB();pinta();pilha();rota();dispatchEvent(new Event('calcok'));
 })();
