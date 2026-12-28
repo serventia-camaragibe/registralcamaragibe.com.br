@@ -18,7 +18,7 @@ f:{pag:[51.27,26.59],min:150.3,res:100.78,av:150.3,not:199.65,econ:249.3,max:742
 /* Hipóteses fora do ar até o Oficial confirmar a regra. Para religar uma delas, trocar 1 por 0.
    cumula: promessa registrada junto com outra redução. usucapiao: usucapião e adjudicação compulsória em cartório.
    cohab: companhia de habitação popular. fgts: imóvel novo financiado com FGTS. */
-const PEND={cumula:1,usucapiao:1,cohab:1,fgts:1};
+const PEND={cumula:0,usucapiao:1,cohab:1,fgts:0};
 
 /* ---------- contas ---------- */
 const r2=x=>Math.round((x+1e-7)*100)/100;
@@ -51,7 +51,7 @@ nenhum:{t:'Nenhum destes'},
 sfh:{t:'Primeira casa, pelo SFH',r:'50% sobre a parte financiada',lei:'Lei nº 6.015/1973, art. 290, e Tabela “E”, item V, 1',n:'Vale na primeira aquisição de imóvel residencial financiada pelo Sistema Financeiro da Habitação. É preciso declarar, no contrato ou em documento à parte, que é a primeira aquisição. Na compra, o desconto recai só sobre a parte financiada.'},
 mcmv:{t:'Minha Casa, Minha Vida',r:'50%',d:.5,lei:'Lei nº 11.977/2009, arts. 42 e 43',n:'O contrato precisa indicar que a operação é do programa.'},
 far:{t:'Imóvel do FAR ou do FDS',r:'75%',d:.75,lei:'Lei nº 11.977/2009, arts. 42 e 43',n:'Vale para imóvel do Fundo de Arrendamento Residencial ou do Fundo de Desenvolvimento Social, no Minha Casa, Minha Vida.'},
-fgts:{t:'Imóvel novo financiado com FGTS',r:'50%',d:.5,lei:'Lei nº 11.977/2009, art. 43-B',n:'Vale para imóvel residencial novo, comprado do incorporador e financiado com recursos do FGTS, ainda que fora do Minha Casa, Minha Vida. Sacar o FGTS para dar entrada não basta. O contrato precisa indicar a origem dos recursos.'},
+fgts:{t:'Imóvel novo financiado com FGTS',r:'50%',d:.5,lei:'Lei nº 11.977/2009, art. 43-B',n:'Vale para imóvel residencial novo, comprado do incorporador e financiado com recursos do FGTS, ainda que fora do Minha Casa, Minha Vida. Não vale para imóvel usado nem para revenda. Sacar o FGTS para dar entrada não basta. O contrato precisa indicar a origem dos recursos.'},
 coop:{t:'Cooperativa habitacional',r:'até 40% do salário mínimo',lei:'Tabela “E”, item V, 2',n:'O registro e a averbação da casa própria contam como um ato só, com emolumentos de até 40% do salário mínimo.'},
 cohab:{t:'Companhia de habitação popular',r:'limite de 10%, 15% ou 20% do salário mínimo',lei:'Tabela “E”, item V, 3',n:'Vale para programas de interesse social de companhias de habitação popular ou entidades semelhantes, para imóvel de até 80 m².'},
 mutirao:{t:'Mutirão ou autoconstrução',r:'paga 20%',d:.8,lei:'Tabela “E”, item V, 4',n:'Vale para programa público de moradia para famílias de baixa renda, com casa de até 69 m² e terreno de até 250 m².'},
@@ -257,7 +257,7 @@ const recibo=()=>{
   const N=(s.notas?s.notas(v):[]).filter(Boolean);$('cnot').innerHTML=N.map(n=>`<li>${n}</li>`).join('');$('cnot').hidden=!N.length;
   const K=$('ccmp');K.hidden=!(s.compara&&!grat&&!(PEND.cumula&&v.prom));if(!K.hidden){
     const o=opc(s.campos.find(x=>x.k==='ben')),L=o.map(b=>[b[0],b[1],calcula(id,{...v,ben:b[0],area:v.area||'60'},ano).total]),m=Math.max(...L.map(x=>x[2]));
-    K.hidden=L.length<2;$('ccl').innerHTML=L.map(x=>`<button type="button" data-b="${x[0]}" aria-pressed="${x[0]===v.ben}"><span>${x[0]==='nenhum'?'Sem redução':x[1]}</span><i><em style="width:${(x[2]/m*100).toFixed(1)}%"></em></i><b>${fmt(x[2])}</b></button>`).join('')}
+    K.hidden=L.length<2;$('ccl').innerHTML=L.map(x=>`<button type="button" data-b="${x[0]}" aria-pressed="${x[0]===v.ben}"><span>${x[0]==='nenhum'?v.prom?'Só a promessa registrada':'Sem redução':x[1]}</span><i><em style="width:${(x[2]/m*100).toFixed(1)}%"></em></i><b>${fmt(x[2])}</b></button>`).join('')}
 };
 const pilha=()=>{const t=r2(lista.reduce((s,x)=>s+x.tot,0));$('clis').innerHTML=lista.length?`<ul>${lista.map((x,i)=>`<li><span>${x.t} <small>tabela de ${x.ano}${x.grat?', com gratuidade':''}</small></span><b>${fmt(x.tot)}</b><button type="button" data-x="${i}" aria-label="Retirar da lista: ${x.t}">Retirar</button></li>`).join('')}</ul><p class="tl"><span>Total da lista</span><b>${fmt(t)}</b></p>`:'<p>Precisa de mais de um serviço ou tem mais de um imóvel? Some cada simulação aqui.</p>'};
 const escolhe=(k,foco)=>{id=k;v=inicial(k);if(v.area!==undefined)v.area='60';grat='';mostrado=0;if(!emG(S[k],grupo))grupo=[].concat(S[k].g)[0];pinta();
