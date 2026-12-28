@@ -17,6 +17,7 @@ No arquivo, clique em "History" para ver todas as versões anteriores.
 
 - `index.html`: textos e páginas do site
 - `calculadora.js`: calculadora de emolumentos. A cada janeiro, incluir a tabela nova e o salário mínimo
+- `requerimento.js`: gera, no aparelho do usuário, o PDF dos requerimentos preenchidos no site. O texto da folha está no `index.html` (função `monta`)
 - `docs`: requerimentos, modelos em Word e relatórios de transparência
 - `img`: imagens
 - `CNAME`: endereço do site (não alterar)
